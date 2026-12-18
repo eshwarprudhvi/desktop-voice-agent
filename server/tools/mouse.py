@@ -46,12 +46,54 @@ def click_mouse(
     return {"success": True, "clicked_at": {"x": position.x, "y": position.y}}
 
 
-def scroll_mouse(amount: int) -> dict:
-    """Scroll the mouse wheel: positive scrolls up, negative scrolls down."""
+def scroll_mouse(
+    direction: str = "down",
+    amount: int = 5,
+    x: int | None = None,
+    y: int | None = None,
+) -> dict:
+    """Scroll the window under the cursor by wheel notches.
 
-    amount = max(-2000, min(int(amount), 2000))
-    pyautogui.scroll(amount)
-    return {"success": True, "scrolled": amount}
+    direction: up, down, left, right, top or bottom. amount is in notches
+    (one notch is roughly three lines of text).
+    """
+
+    direction = direction.strip().lower()
+    if direction not in {"up", "down", "left", "right", "top", "bottom"}:
+        return {
+            "success": False,
+            "message": "Direction must be up, down, left, right, top or bottom.",
+        }
+
+    if (x is None) != (y is None):
+        return {"success": False, "message": "Provide both x and y, or neither."}
+
+    if x is not None:
+        width, height = pyautogui.size()
+        if not (0 <= x < width and 0 <= y < height):
+            return {"success": False, "message": f"Position is off-screen. Screen is {width}x{height}."}
+        # Windows delivers wheel events to the window under the cursor
+        pyautogui.moveTo(x, y, duration=0.2)
+
+    if direction in {"top", "bottom"}:
+        pyautogui.press("home" if direction == "top" else "end")
+        return {"success": True, "scrolled": direction}
+
+    notches = max(1, min(abs(int(amount)), 50))
+    sign = 1 if direction in {"up", "right"} else -1
+    send = pyautogui.hscroll if direction in {"left", "right"} else pyautogui.scroll
+
+    # One Windows wheel notch is 120 units; send notch by notch so apps keep up
+    for _ in range(notches):
+        send(sign * 120)
+        time.sleep(0.02)
+
+    position = pyautogui.position()
+    return {
+        "success": True,
+        "scrolled": f"{direction} {notches} notches",
+        "over": {"x": position.x, "y": position.y},
+    }
 
 
 def get_screen_size() -> dict:

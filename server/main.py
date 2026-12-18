@@ -14,7 +14,8 @@ from server.tools.system_info import (
 )
 from server.tools.controls import change_volume, lock_workstation, media_control, press_hotkey
 from server.tools.browser import open_website, open_folder
-from server.tools.application import open_application
+from server.tools.files import open_file
+from server.tools.application import open_application, close_application
 from server.tools.window_manager import get_open_windows, activate_window
 from server.tools.screen import capture_screenshot
 from server.tools.keyboard import type_text
@@ -48,8 +49,14 @@ def memory_usage() -> dict:
 
 @mcp.tool()
 def launch_application(app_name: str) -> dict:
-    """Open an approved Windows application (e.g., notepad, calculator, vscode, chrome)."""
+    """Open any installed Windows application by name (e.g. notepad, calculator, spotify, word, settings)."""
     return open_application(app_name)
+
+
+@mcp.tool()
+def close_app(app_name: str) -> dict:
+    """Close a running application by name (e.g. notepad, chrome, calculator, word). Closes gracefully, so apps may still ask to save changes."""
+    return close_application(app_name)
 
 
 @mcp.tool()
@@ -59,8 +66,8 @@ def list_open_windows() -> list:
 
 
 @mcp.tool()
-def switch_window(window_title: str) -> dict:
-    """Activate an existing desktop window by its title."""
+def switch_window(window_title: str = "") -> dict:
+    """Switch to an open window by part of its title or program name (e.g. 'vlc', 'chrome', 'notepad'). Leave window_title empty to flip back to the previous window."""
     return activate_window(window_title)
 
 
@@ -121,9 +128,9 @@ def current_datetime() -> dict:
 
 
 @mcp.tool()
-def volume_control(action: str, steps: int = 5) -> dict:
-    """Change system volume. action is 'up', 'down' or 'mute'; each step is about 2 percent."""
-    return change_volume(action, steps)
+def volume_control(action: str, level: int = 10) -> dict:
+    """Control the system volume. action: 'get' (read level and mute state), 'set' (to level percent, 0-100), 'up' or 'down' (by level percent, default 10), 'mute', 'unmute'. Always returns the resulting volume."""
+    return change_volume(action, level)
 
 
 @mcp.tool()
@@ -142,6 +149,12 @@ def open_website_or_search(target: str) -> dict:
 def open_folder_in_explorer(folder_name: str) -> dict:
     """Open an approved folder (downloads, documents, desktop, pictures, music, videos, project) in File Explorer."""
     return open_folder(folder_name)
+
+
+@mcp.tool()
+def open_file_or_video(query: str = "", app: str = "") -> dict:
+    """Find a video, music or document by name in Videos, Downloads, Desktop, Documents, Music or Pictures and open it. query is words from the file name; leave it empty or say 'latest' to open the most recent video. app optionally names the program to open it with (e.g. 'vlc'); leave empty for the default app. Use this instead of launch_application when the user wants to play or open a specific file."""
+    return open_file(query, app)
 
 
 @mcp.tool()
@@ -175,9 +188,9 @@ def screen_size() -> dict:
 
 
 @mcp.tool()
-def scroll_wheel(amount: int) -> dict:
-    """Scroll the active window. Positive amounts scroll up, negative scroll down (try 300)."""
-    return scroll_mouse(amount)
+def scroll_wheel(direction: str = "down", amount: int = 5, x: int | None = None, y: int | None = None) -> dict:
+    """Scroll the window under the mouse cursor. direction: up, down, left, right, top or bottom. amount is in wheel notches (default 5, about 15 lines; use 10-20 for a big scroll). Optionally give x and y to move the cursor over the content first."""
+    return scroll_mouse(direction, amount, x, y)
 
 
 if __name__ == "__main__":

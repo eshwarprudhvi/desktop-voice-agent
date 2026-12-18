@@ -4,26 +4,53 @@ import ctypes
 
 import pyautogui
 
-_VOLUME_KEYS = {
-    "up": "volumeup",
-    "down": "volumedown",
-    "mute": "volumemute",
-}
+def _endpoint():
+    """Return the speaker volume interface (COM needs per-thread init)."""
+    import comtypes
+    from pycaw.pycaw import AudioUtilities
+
+    comtypes.CoInitialize()
+    return AudioUtilities.GetSpeakers().EndpointVolume
 
 
-def change_volume(action: str, steps: int = 5) -> dict:
-    """Raise, lower or toggle mute on the system volume (each step is ~2%)."""
+def _state(volume) -> dict:
+    return {
+        "volume_percent": round(volume.GetMasterVolumeLevelScalar() * 100),
+        "muted": bool(volume.GetMute()),
+    }
+
+
+def change_volume(action: str, level: int = 10) -> dict:
+    """Get, set, raise, lower or mute the system volume (exact percentages)."""
 
     action = action.strip().lower()
-    if action not in _VOLUME_KEYS:
+    if action not in {"get", "set", "up", "down", "mute", "unmute"}:
         return {
             "success": False,
-            "message": "Action must be 'up', 'down' or 'mute'.",
+            "message": "Action must be get, set, up, down, mute or unmute.",
         }
 
-    steps = 1 if action == "mute" else max(1, min(int(steps), 25))
-    pyautogui.press(_VOLUME_KEYS[action], presses=steps)
-    return {"success": True, "action": action, "steps": steps}
+    try:
+        volume = _endpoint()
+        current = round(volume.GetMasterVolumeLevelScalar() * 100)
+        level = max(0, min(int(level), 100))
+
+        if action == "set":
+            volume.SetMasterVolumeLevelScalar(level / 100, None)
+            volume.SetMute(0, None)
+        elif action == "up":
+            volume.SetMasterVolumeLevelScalar(min(current + level, 100) / 100, None)
+            volume.SetMute(0, None)
+        elif action == "down":
+            volume.SetMasterVolumeLevelScalar(max(current - level, 0) / 100, None)
+        elif action == "mute":
+            volume.SetMute(1, None)
+        elif action == "unmute":
+            volume.SetMute(0, None)
+
+        return {"success": True, "action": action, **_state(volume)}
+    except Exception as error:
+        return {"success": False, "message": f"Volume control failed: {error}"}
 
 
 def lock_workstation() -> dict:
