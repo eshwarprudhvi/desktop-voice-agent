@@ -1,0 +1,23 @@
+[project]
+name = "system-mcp-server"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Prudhvishwar Kavali", email = "eshwarprudhvi2005@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "groq>=1.7.0",
+    "mcp[cli]>=2.3.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "piper-tts>=1.9.2",
+    "psutil>=7.2.2",
+    "pyautogui>=0.9.54",
+    "pygetwindow>=0.0.9",
+    "python-dotenv>=1.2.4",
+    "pywebrtc-audio>=0.2.0",
+    "silero-vad>=6.3",
+    "sounddevice>=0.5.6",
+]
